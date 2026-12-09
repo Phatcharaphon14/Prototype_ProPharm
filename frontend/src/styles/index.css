@@ -336,7 +336,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .pos-rc-mid{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:14.5px}
 .pos-rc-chips{margin-top:6px}
 .pos-rc-chips .chip{font-size:12.5px;padding:0 10px}
-.pos-rc-line{margin-top:4px;font-size:13.5px}
+.pos-rc-line{margin-top:4px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px}
+.pos-rc-profit{color:#0b7a4b;white-space:nowrap}
+.pos-rc-profit.neg{color:#b42318}
 .chip.teal{background:#e0f7f4;border-color:#bfece6;color:#0b766c}
 .chip.warn{background:#fff3e0;border-color:#ffd9a3;color:#c2570c}
 .pos-panel-none{text-align:center;color:var(--mute);padding:30px 10px}

@@ -7,7 +7,7 @@ export default function RecommendationCard({ item, first, added, onAdd }) {
   const ing = item.ingredient
   const unit = unitOf(p)
   const labels = (item.labels || []).filter((l) => l.kind in CHIP)
-  const profit = p.price - p.cost
+  const profit = item.profit ?? p.price - p.cost
   const soldOut = p.stock <= 0
 
   return (
@@ -32,11 +32,10 @@ export default function RecommendationCard({ item, first, added, onAdd }) {
           {item.watch_rank > 0 && <span className="chip danger">เฝ้าระวัง</span>}
         </div>
       )}
-      {first && (
-        <div className="pos-rc-line">
-          หมดอายุ {dateTh(p.expiry_date)} · กำไร {fmt(profit)}
-        </div>
-      )}
+      <div className="pos-rc-line">
+        <span>หมดอายุ {dateTh(p.expiry_date)}</span>
+        <b className={`pos-rc-profit ${profit < 0 ? 'neg' : ''}`}>กำไร {fmt(profit)} บาท</b>
+      </div>
       {item.watch?.map((w, i) => <div key={`w${i}`} className="rc-warn">{w.text}</div>)}
       {item.warnings?.map((w, i) => <div key={i} className="rc-warn">{w.text}</div>)}
     </button>
