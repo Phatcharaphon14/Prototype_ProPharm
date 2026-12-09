@@ -16,9 +16,9 @@ export default function RecommendationPanel({
   const matched = result ? result.safe_count + watchCount : 0
 
   return (
-    <aside className="pos-panel" aria-label="คำแนะนำยา">
+    <aside className="pos-panel" aria-label="รายการยา">
       <header className="pos-panel-head">
-        <h2>{hasInput ? `คำแนะนำยา ${result ? `${result.items.length} รายการ` : ''}` : 'ตัวยาที่ขายคู่กัน'}</h2>
+        <h2>{hasInput ? `รายการยา ${result ? `${result.items.length} รายการ` : ''}` : 'ตัวยาที่ขายคู่กัน'}</h2>
         <button type="button" className="pos-panel-x" onClick={onClose} aria-label="ปิดคำแนะนำ">
           <X size={18} aria-hidden="true" /> <kbd className="pos-key">Esc</kbd>
         </button>
