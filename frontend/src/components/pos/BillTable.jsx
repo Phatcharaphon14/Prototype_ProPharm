@@ -21,7 +21,7 @@ export default function BillTable({
       </div>
 
       {basket.length === 0 ? (
-        <div className="pos-bill-empty">ยังไม่มียาในบิล พิมพ์ชื่อยาเพื่อเริ่มขาย</div>
+        <div className="pos-bill-empty">ยังไม่มียาในบิล พิมพ์ชื่อยาเพื่อค้นหา</div>
       ) : (
         <div className="pos-bill-body">
           {basket.map((b, idx) => {

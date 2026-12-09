@@ -80,7 +80,7 @@ export default function RecommendationPanel({
             )}
             {result.items.length === 0 ? (
               <p className="pos-panel-none">
-                {result.hidden_ingredients?.length ? 'ตัวยาที่ตรงเงื่อนไขอยู่ในบิลแล้ว' : 'ไม่มียาที่ปลอดภัยและมีของพร้อมขายตรงเงื่อนไข'}
+                {result.hidden_ingredients?.length ? 'ตัวยาที่ตรงเงื่อนไขอยู่ในบิลแล้ว' : 'ไม่พบข้อมูลยา'}
               </p>
             ) : (
               <div className="pos-rc-list">
@@ -90,7 +90,7 @@ export default function RecommendationPanel({
             {matched > result.items.length && (
               <p className="meta pos-panel-more">แสดง {result.items.length} อันดับแรกจาก {matched} รายการ</p>
             )}
-            <p className="foot">เภสัชกรเป็นผู้พิจารณาและตัดสินใจจ่ายยาขั้นสุดท้าย</p>
+            <p className="foot"></p>
           </div>
         )}
 
