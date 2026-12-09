@@ -26,7 +26,7 @@ input,select,textarea{font:inherit}
 .topbar{background:var(--card);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:8px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.logo{height:38px;width:auto;display:block}
 .brand h1{font-size:19px;line-height:1.35;color:var(--green-dark)}
 .brand p{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;margin-left:12px}

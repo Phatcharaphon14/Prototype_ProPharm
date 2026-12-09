@@ -10,7 +10,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-in">
           <div className="brand">
-            <div className="logo" aria-hidden="true">Prx</div>
+            <img className="logo" src="/logo.png" alt="ProPharm" width="42" height="34" />
             <div>
               <h1>ProPharm</h1>
               <p>ระบบแนะนำยา</p>
