@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from .models import RLS_TABLES, Base
 
@@ -35,6 +36,9 @@ def _make_engine():
     if not raw:
         raise RuntimeError("ไม่พบ DATABASE")
 
+    if os.environ.get("VERCEL"):
+        # serverless: no in-process pool (Supabase's pooler does the pooling); no prepared statements for pgbouncer
+        return create_engine(_url(raw), poolclass=NullPool, connect_args={"prepare_threshold": None})
     return create_engine(_url(raw), pool_size=5, max_overflow=2, pool_pre_ping=True, pool_recycle=1800)
 
 

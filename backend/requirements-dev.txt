@@ -1,0 +1,4 @@
+# Local development and tests (includes runtime dependencies from the repository root).
+-r ../requirements.txt
+pytest==8.3.4
+httpx==0.28.1

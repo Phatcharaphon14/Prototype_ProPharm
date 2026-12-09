@@ -1,0 +1,7 @@
+# Runtime dependencies (used by Vercel and by production installs).
+# For local development and tests use: pip install -r backend/requirements-dev.txt
+fastapi==0.115.6
+uvicorn==0.34.0
+psycopg[binary]==3.2.3
+SQLAlchemy==2.0.36
+python-dotenv==1.0.1

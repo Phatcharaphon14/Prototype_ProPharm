@@ -1,5 +1,7 @@
 """CW synchronisation use-cases: run a sync in the background and report its status."""
+import hmac
 import json
+import os
 import threading
 
 from sqlalchemy import func, select
@@ -8,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import cw_sync
 from ..connection import SessionLocal
 from ..cw_client import CwClient, cw_configured, flag
-from ..exceptions import BadRequest, Conflict
+from ..exceptions import BadRequest, Conflict, Unauthorized
 from ..models import CwProduct, CwSyncRun
 
 
@@ -29,6 +31,8 @@ def _start_background(limit: int | None) -> None:
 
 def autostart() -> None:
     """Called on server start: sync in the background when CW_SYNC_ON_START is on."""
+    if os.environ.get("VERCEL"):  # serverless: background threads are frozen after the response; use /api/cw/cron
+        return
     if flag("CW_SYNC_ON_START") and cw_configured() and not cw_sync._run_lock.locked():
         _start_background(None)
 
@@ -40,6 +44,24 @@ def start_sync(limit: int | None) -> dict:
         raise Conflict("กำลัง sync อยู่")
     _start_background(limit)
     return {"started": True}
+
+
+def run_scheduled(authorization: str | None) -> dict:
+    """Synchronous sync for a scheduler (Vercel Cron). Requires ``Authorization: Bearer $CRON_SECRET``."""
+    secret = os.environ.get("CRON_SECRET")
+    if not secret or not hmac.compare_digest(authorization or "", f"Bearer {secret}"):
+        raise Unauthorized("unauthorized")
+    if not cw_configured():
+        raise BadRequest("ยังไม่ได้ตั้งค่า CW ใน Environment Variables")
+    if cw_sync._run_lock.locked():
+        raise Conflict("กำลัง sync อยู่")
+    client = CwClient()
+    try:
+        with SessionLocal() as s:
+            cw_sync.run_sync(client, s)
+    finally:
+        client.close()
+    return {"synced": True}
 
 
 def status(session: Session) -> dict:

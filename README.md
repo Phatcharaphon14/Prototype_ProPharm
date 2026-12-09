@@ -53,7 +53,7 @@ exposes both the UI and `/api`.
 ```bash
 cd backend
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt   # Windows; use .venv/bin/python on macOS/Linux
+.venv/Scripts/python -m pip install -r requirements-dev.txt   # Windows; use .venv/bin/python on macOS/Linux
 cp .env.example .env
 ```
 
@@ -105,6 +105,30 @@ cd backend && PYTHONUTF8=1 .venv/Scripts/python -m pytest
 ```
 
 The suite (100+ tests) runs against the configured database and takes a few minutes.
+
+## Deploying to Vercel
+
+The repository ships with `vercel.json`, `api/index.py` (serverless entry for the FastAPI app) and a root
+`requirements.txt` (runtime dependencies only). The Vite frontend is built as static files and the API runs as a
+Python function under `/api/*`.
+
+1. Push the repository to GitHub (or GitLab.com / Bitbucket) and import it in Vercel — leave the framework
+   preset as *Other*; the build settings come from `vercel.json`. (Vercel cannot import a self-hosted GitLab on
+   non-Enterprise plans; use `vercel` from the CLI in that case.)
+2. Set these **Environment Variables** (Project → Settings → Environment Variables):
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | Supabase connection string — prefer the **transaction pooler** (port 6543) |
+   | `PMC_LICENSE_CODE`, `PMC_SECURE_CODE`, `PMC_USER_NAME`, `PMC_PASSWORD`, `PMC_BASE_URL` | CW API credentials |
+   | `CW_SYNC_ON_START` | `0` (background threads do not survive on serverless) |
+   | `CW_LIVE_CHECK` | `1` |
+   | `CRON_SECRET` | any long random string; Vercel Cron sends it as `Authorization: Bearer …` |
+
+3. **CW sync** runs from Vercel Cron: `GET /api/cw/cron` once a day (`vercel.json` → `crons`; Hobby plans allow
+   daily schedules only). Stock and expiry are re-checked live from CW at dispense time, so a daily sync is enough.
+   The function limit is 300 s (`maxDuration`); lower it if your plan does not allow that.
+4. The app has **no authentication**. Enable *Deployment Protection* (or add auth) before using real patient data.
 
 ## Ranking modes
 

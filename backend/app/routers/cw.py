@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.orm import Session
 
 from ..connection import get_session
@@ -16,3 +16,9 @@ def start_sync(limit: int | None = Query(None, ge=1, le=100000)):
 @router.get("/status")
 def status(session: Session = Depends(get_session)):
     return cw_service.status(session)
+
+
+@router.get("/cron")
+def cron_sync(authorization: str | None = Header(None)):
+    """Scheduled sync (Vercel Cron). Runs to completion within the request; protected by CRON_SECRET."""
+    return cw_service.run_scheduled(authorization)

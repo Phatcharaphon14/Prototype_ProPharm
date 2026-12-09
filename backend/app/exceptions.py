@@ -17,6 +17,10 @@ class BadRequest(DomainError):
     status_code = 400
 
 
+class Unauthorized(DomainError):
+    status_code = 401
+
+
 class NotFound(DomainError):
     status_code = 404
 
