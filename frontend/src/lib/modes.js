@@ -1,5 +1,4 @@
-// ปุ่มลัด (Alt+1..4): โหมดจริงขึ้นกับ Option ที่ตั้งไว้ใน "ตั้งค่าการจัดอันดับ"
-// Option 1 = ผสมคะแนน (ปรับสัดส่วนได้), Option 2 = เรียงตรงตามค่าเดียว; Balance ยังไม่มี logic
+
 export const QUICK_MODES = [
   { key: 'low', label: 'Low Cost' },
   { key: 'max', label: 'Max Profit' },
@@ -11,8 +10,6 @@ export const MODE_TABLE = {
   direct: { low: 'direct_lowcost', max: 'direct_profit', expiry: 'direct_clearance' },
 }
 
-// Option 1: แต่ละกลยุทธ์ผสม "ปัจจัยหลัก" กับ "วันหมดอายุ" (รวมกัน 100%)
-// defaultExpiry = % วันหมดอายุเริ่มต้น (ตรงกับ MODES ใน backend/app/recommendation.py)
 export const BLEND = {
   low: { name: 'Low Cost', main: 'ราคาถูก', defaultExpiry: 20 },
   max: { name: 'Max Profit', main: 'กำไร', defaultExpiry: 20 },

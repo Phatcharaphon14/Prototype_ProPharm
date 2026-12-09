@@ -12,7 +12,7 @@ export default function RankingSettings({ rankType, onRankType, quick, expiryPct
   return (
     <div className="rs">
       <div className="st-tabs" role="tablist" aria-label="รูปแบบการจัดอันดับ">
-        {[['blend', 'Option 1'], ['direct', 'Option 2']].map(([k, t]) => (
+        {[['blend', 'จัดอันดับโดยการให้คะแนน'], ['direct', 'จัดอันดับตามกลยุทธ์']].map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={rankType === k} className={rankType === k ? 'on' : ''} onClick={() => onRankType(k)}>
             {t}
           </button>
@@ -22,7 +22,9 @@ export default function RankingSettings({ rankType, onRankType, quick, expiryPct
       {rankType === 'blend' ? (
         <>
           <p className="rs-lead">
-            <b>Option 1 · ให้คะแนนแบบผสม</b> ระบบให้คะแนนยาแต่ละตัวจาก 2 เรื่องรวมกัน แล้วเอาตัวที่คะแนนรวมสูงสุดไว้บนสุด (รวมกัน 100%)
+            <b>Option 1 · การให้คะแนน</b>
+            <br />
+            ระบบคำนวณคะแนนรวมจาก 2 เงื่อนไข โดยกำหนดน้ำหนักคะแนนตามกลยุทธ์ที่เลือก และเรียงลำดับยาจากคะแนนรวมสูงสุดไปต่ำสุด
           </p>
 
           {cfg ? (
@@ -81,11 +83,11 @@ export default function RankingSettings({ rankType, onRankType, quick, expiryPct
         </>
       ) : (
         <div className="rs-lead">
-          <b>Option 2 · เรียงตรง</b>
+          <b>Option 2 · เรียงจากกลยุทธ์ที่เลือก</b>
           <ul className="rs-list">
-            <li>Low Cost = ราคาต่ำสุดก่อน</li>
-            <li>Max Profit = กำไร (บาท) สูงสุดก่อน</li>
-            <li>ใกล้หมดอายุ = เหลืออายุน้อยสุดก่อน</li>
+            <li>Low Cost = ราคาต่ำสุดขึ้นก่อน</li>
+            <li>Max Profit = กำไร (บาท) สูงสุดขึ้นก่อน</li>
+            <li>ใกล้หมดอายุ = เหลืออายุน้อยสุดขึ้นก่อน</li>
           </ul>
         </div>
       )}
