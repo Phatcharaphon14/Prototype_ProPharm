@@ -67,7 +67,8 @@ def test_single_dispense_endpoint(env):
 
 def _live(monkeypatch, qty, exp):
     from datetime import date
-    from app import cw_sync, main
+    from app import cw_sync
+    from app.services import dispense as main
     monkeypatch.setattr(main, "cw_configured", lambda: True)
     monkeypatch.setenv("CW_LIVE_CHECK", "1")
     monkeypatch.setattr(cw_sync, "fetch_live_lots", lambda client, ids, workers=6: {i: (qty, exp) for i in ids})
@@ -103,7 +104,8 @@ def test_live_check_ok_syncs_stock_then_cuts(env, monkeypatch):
 
 
 def test_live_check_unavailable_falls_back_to_synced_data(env, monkeypatch):
-    from app import cw_sync, main
+    from app import cw_sync
+    from app.services import dispense as main
     c, pid, stock, _ = env
     monkeypatch.setattr(main, "cw_configured", lambda: True)
     monkeypatch.setenv("CW_LIVE_CHECK", "1")

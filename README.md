@@ -25,8 +25,12 @@ interaction risks — using live stock and expiry data from the pharmacy's CW sy
 ```
 frontend/   Vite + React + Tailwind          POS-style single-page UI
 backend/    FastAPI + SQLAlchemy             REST API, scoring and safety logic
-  app/        main.py (routes)  service.py (orchestration)  recommendation.py (pure scoring/safety logic)
-              repository.py (queries)  models.py (ORM)  pairs.py (co-sold sets)  cw_client.py / cw_sync.py (CW integration)
+  app/        main.py        app wiring only: routers, error handler, static frontend
+              routers/       HTTP layer (members, recommend, dispense, cw) — parse requests, call a service
+              services/      use-cases (recommend, dispense, cw) — business flow, no FastAPI imports
+              schemas.py     request bodies (Pydantic)        exceptions.py   domain errors -> HTTP in one place
+              recommendation.py  pure scoring/safety logic    repository.py   queries     models.py   ORM
+              pairs.py (co-sold sets)    cw_client.py / cw_sync.py (CW integration)
   database/   seed/ (reference-data loaders)  mapping/ (drug classes, rules, CW name mapping)  mock/ (demo data)
   tests/      pytest suite
 PostgreSQL (Supabase)                        reference data, CW snapshot (cw_* tables), dispense log
@@ -158,7 +162,8 @@ Interactive docs are available at `/docs` when the server is running.
 
 ```
 backend/app/recommendation.py   scoring, safety tagging, mode definitions (pure functions)
-backend/app/service.py          request-level orchestration (search, substitutes, pairs)
+backend/app/services/           use-cases: recommend (search, substitutes, pairs), dispense (batch, live CW check), cw
+backend/app/routers/            thin HTTP endpoints grouped by area
 backend/app/pairs.py            pharmacist-defined co-sold sets
 backend/database/mapping/       drug classes, interaction/age rules, CW name mapping
 frontend/src/pages/             SearchPage, LogPage

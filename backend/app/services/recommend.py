@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
 
-from . import recommendation as logic
-from . import repository as repo
+from .. import pairs
+from .. import recommendation as logic
+from .. import repository as repo
+from ..exceptions import MemberNotFound, NotFound
 
 
 def _basket(session: Session, basket_ids: list[str] | None, source: str = "main"):
@@ -14,15 +16,15 @@ def _basket(session: Session, basket_ids: list[str] | None, source: str = "main"
 def recommend(
     session: Session, ingredient_id: str, member_id: str | None, mode: str, window: str, form: str,
     exclude_product_id: str | None, basket_ids: list[str] | None = None,
-) -> dict | None:
+) -> dict:
     ing = repo.get_ingredient(session, ingredient_id)
     if not ing:
-        return None
+        raise NotFound("ไม่พบตัวยา")
     member = None
     if member_id:
         member = repo.get_member_for_safety(session, member_id)
         if not member:
-            raise ValueError("member")
+            raise MemberNotFound()
     rules = repo.get_rules(session)
     basket_products, basket_ings = _basket(session, basket_ids)
     in_basket = {p["id"] for p in basket_products}
@@ -45,7 +47,7 @@ def recommend_by_search(
     if member_id:
         member = repo.get_member_for_safety(session, member_id)
         if not member:
-            raise ValueError("member")
+            raise MemberNotFound()
     hits = repo.search(session, q.strip(), source)
     searched = {r["ingredient"]["id"] for r in hits}  # ตัวยาที่ตรงกับคำค้นโดยตรง
     all_ings = repo.list_ingredients(session)
@@ -105,7 +107,7 @@ def load_basket_items(session: Session, items: list[dict], source: str = "main")
 def check_basket(session: Session, member_id: str | None, items: list[dict], source: str = "main") -> dict:
     member = repo.get_member_for_safety(session, member_id) if member_id else None
     if member_id and not member:
-        raise ValueError("member")
+        raise MemberNotFound()
     loaded, missing = load_basket_items(session, items, source)
     res = logic.check_basket(loaded, member, repo.get_rules(session))
     if missing:
@@ -128,13 +130,11 @@ def _flag_basket_interactions(item: dict, basket_ings: list[dict], rules: dict) 
 
 def pair_suggestions(session: Session, member_id: str | None, mode: str, basket_ids: list[str], source: str = "cw") -> list[dict]:
     """ยาคู่ของยาที่อยู่ในตะกร้า: ผ่านการประเมินความปลอดภัยเดียวกับการแนะนำปกติ แล้วเลือกตัวอันดับ 1 ของแต่ละตัวยา"""
-    from . import pairs
-
     member = None
     if member_id:
         member = repo.get_member_for_safety(session, member_id)
         if not member:
-            raise ValueError("member")
+            raise MemberNotFound()
     _, basket_ings = _basket(session, basket_ids, source)
     if not basket_ings:
         return []
