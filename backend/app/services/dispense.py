@@ -1,4 +1,5 @@
 """Dispensing use-cases: single dispense, all-or-nothing batch dispense, live CW stock check, audit log."""
+import logging
 from datetime import date
 
 from sqlalchemy import select, update
@@ -12,6 +13,8 @@ from ..exceptions import Conflict, InvalidRequest, MemberNotFound, NotFound
 from ..models import CwProduct, DispenseHistory, DispenseLog
 from ..schemas import BatchDispenseIn, DispenseIn
 from . import recommend as recommend_service
+
+log = logging.getLogger("app.dispense")
 
 
 def _decrement_stock(session: Session, product_id: str, quantity: int) -> int | None:
@@ -70,6 +73,8 @@ def dispense_one(session: Session, body: DispenseIn) -> dict:
             ingredient_id=ing["id"], brand=product["brand"], strength=product["strength"],
         ))
     session.commit()
+    log.info("single ok product=%s qty=%d member=%s remaining=%s warnings=%s",
+             body.product_id, body.quantity, body.member_id or "-", remaining_stock, bool(warns))
     return {
         "id": entry.id, "ts": entry.ts, "brand": entry.brand,
         "quantity": body.quantity, "unit": product.get("unit"), "remaining_stock": remaining_stock,
@@ -92,13 +97,15 @@ def live_refresh(session: Session, items) -> str:
     """ก่อนตัดสต็อก: ถาม CW สดว่าแต่ละ lot ยังมีของเท่าไร/หมดอายุเมื่อไร แล้วอัปเดตตารางเรา
     คืน "ok" | "off" | "unavailable" (CW ตอบไม่ได้ -> ใช้ข้อมูลที่ sync ไว้ต่อ) ; ของไม่พอจริงให้ Conflict"""
     if not (cw_configured() and flag("CW_LIVE_CHECK", True)):
+        log.debug("live check off")
         return "off"
     ids = [i.product_id for i in items]
     rows = session.execute(select(CwProduct.id, CwProduct.cw_id, CwProduct.brand).where(CwProduct.id.in_(ids))).all()
     client = CwClient()
     try:
         live = cw_sync.fetch_live_lots(client, [r.cw_id for r in rows])
-    except Exception:
+    except Exception as e:
+        log.warning("live check unavailable, using synced data: %s", e)
         return "unavailable"
     finally:
         client.close()
@@ -110,6 +117,7 @@ def live_refresh(session: Session, items) -> str:
         if stock < qty[r.id] or not exp or exp <= date.today():
             short.append({"product_id": r.id, "brand": r.brand, "live_stock": stock, "requested": qty[r.id]})
     session.commit()
+    log.info("live check %d product(s): %s", len(rows), "short" if short else "ok")
     if short:
         names = ", ".join(f"{x['brand']} (ใน CW เหลือ {x['live_stock']})" for x in short)
         raise Conflict({"message": f"ตรวจกับ CW สดแล้วของไม่พอหรือหมดอายุ จึงไม่ตัดสต็อกและไม่บันทึก: {names}", "live": short})
@@ -124,6 +132,7 @@ def dispense_batch(session: Session, body: BatchDispenseIn) -> dict:
         session, body.member_id, [{"product_id": i.product_id, "quantity": i.quantity} for i in body.items], "cw"
     )
     if not check["ok"]:
+        log.warning("batch rejected by safety check member=%s items=%d", body.member_id or "-", len(body.items))
         raise Conflict({"message": "ตะกร้านี้ไม่ผ่านการตรวจความปลอดภัย จึงไม่จ่ายยาและไม่ตัดสต็อก", "check": check})
 
     live_check = live_refresh(session, body.items)
@@ -134,6 +143,7 @@ def dispense_batch(session: Session, body: BatchDispenseIn) -> dict:
         left = _decrement_stock(session, it.product_id, it.quantity)
         if left is None:  # มีคนตัดสต็อกตัดหน้าระหว่างตรวจ -> ย้อนทั้งหมด
             session.rollback()
+            log.warning("batch stock changed during confirm product=%s qty=%d", it.product_id, it.quantity)
             raise Conflict({"message": "สต็อกเปลี่ยนไประหว่างยืนยัน ไม่ได้ตัดสต็อกและไม่ได้บันทึก กรุณาตรวจตะกร้าอีกครั้ง"})
         left_by_id[it.product_id] = left
     remaining = [left_by_id[it.product_id] for it in body.items]  # กลับเป็นลำดับเดิมของคำขอ
@@ -159,6 +169,8 @@ def dispense_batch(session: Session, body: BatchDispenseIn) -> dict:
             for it, info in zip(body.items, check["items"])
         )
     session.commit()
+    log.info("batch ok member=%s items=%d live_check=%s warnings=%d",
+             body.member_id or "-", len(logs), live_check, sum(1 for e in logs if e.warnings))
     return {
         "count": len(logs), "live_check": live_check,
         "items": [

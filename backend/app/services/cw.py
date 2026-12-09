@@ -1,8 +1,10 @@
 """CW synchronisation use-cases: run a sync in the background and report its status."""
 import hmac
 import json
+import logging
 import os
 import threading
+import time
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,16 +15,30 @@ from ..cw_client import CwClient, cw_configured, flag
 from ..exceptions import BadRequest, Conflict, Unauthorized
 from ..models import CwProduct, CwSyncRun
 
+log = logging.getLogger("app.cw")
 
-def _job(limit: int | None) -> None:
+
+def _sync_now(limit: int | None, trigger: str) -> None:
+    """Run a full sync and log start / result / failure. Raises on failure (status is saved in cw_sync_runs)."""
+    log.info("sync start trigger=%s limit=%s", trigger, limit)
+    started = time.perf_counter()
     client = CwClient()
     try:
         with SessionLocal() as s:
-            cw_sync.run_sync(client, s, limit=limit)
-    except Exception:  # สถานะ error ถูกบันทึกลง cw_sync_runs แล้ว
-        pass
+            run = cw_sync.run_sync(client, s, limit=limit)
+        log.info("sync done trigger=%s %.1fs stats=%s", trigger, time.perf_counter() - started, run.stats)
+    except Exception as e:
+        log.error("sync failed trigger=%s after %.1fs: %s", trigger, time.perf_counter() - started, e, exc_info=True)
+        raise
     finally:
         client.close()
+
+
+def _job(limit: int | None) -> None:
+    try:
+        _sync_now(limit, "background")
+    except Exception:  # สถานะ error ถูกบันทึกลง cw_sync_runs แล้ว และ log ไว้ใน _sync_now
+        pass
 
 
 def _start_background(limit: int | None) -> None:
@@ -42,6 +58,7 @@ def start_sync(limit: int | None) -> dict:
         raise BadRequest("ยังไม่ได้ตั้งค่า CW_LICENSE_CODE / CW_SECURE_CODE / CW_USERNAME / CW_PASSWORD ใน backend/.env")
     if cw_sync._run_lock.locked():
         raise Conflict("กำลัง sync อยู่")
+    log.info("sync requested via API limit=%s", limit)
     _start_background(limit)
     return {"started": True}
 
@@ -50,17 +67,13 @@ def run_scheduled(authorization: str | None) -> dict:
     """Synchronous sync for a scheduler (Vercel Cron). Requires ``Authorization: Bearer $CRON_SECRET``."""
     secret = os.environ.get("CRON_SECRET")
     if not secret or not hmac.compare_digest(authorization or "", f"Bearer {secret}"):
+        log.warning("cron rejected: %s", "CRON_SECRET not set" if not secret else "bad token")
         raise Unauthorized("unauthorized")
     if not cw_configured():
         raise BadRequest("ยังไม่ได้ตั้งค่า CW ใน Environment Variables")
     if cw_sync._run_lock.locked():
         raise Conflict("กำลัง sync อยู่")
-    client = CwClient()
-    try:
-        with SessionLocal() as s:
-            cw_sync.run_sync(client, s)
-    finally:
-        client.close()
+    _sync_now(None, "cron")
     return {"synced": True}
 
 

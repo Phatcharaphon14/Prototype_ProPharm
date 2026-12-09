@@ -67,6 +67,7 @@ Edit `backend/.env`:
 | `PMC_BASE_URL` | CW API base URL |
 | `CW_SYNC_ON_START` | `1` = sync from CW in the background on every server start, `0` = off |
 | `CW_LIVE_CHECK` | `1` = re-check stock/expiry live from CW when dispensing, `0` = off |
+| `LOG_LEVEL`, `LOG_JSON` | Optional: log level (default `INFO`) and JSON log lines (`1`) |
 
 Never commit `.env`; it is git-ignored.
 
@@ -172,6 +173,29 @@ cross-group → direct allergy / major interaction / age block) and only then by
 | `POST` | `/api/cw/sync`, `GET` `/api/cw/status` | Trigger / inspect a CW sync |
 
 Interactive docs are available at `/docs` when the server is running.
+
+## Logging
+
+Every API request and key business event is logged to stdout, so logs show up in the terminal locally and in
+**Vercel → Project → Logs** when deployed.
+
+```
+2026-12-09 16:21:46 INFO  app.recommend  rid=b2c98ebb search q='ibuprofen' mode=lowcost member=- -> 28 items (1 searched, 0 hidden in basket)
+2026-12-09 16:21:46 INFO  app.request    rid=b2c98ebb GET /api/recommend/search 200 3766ms
+2026-12-09 16:21:51 WARNING app.error    rid=eeed5e96 GET /api/members/NOPE -> 404 ไม่พบสมาชิก
+```
+
+- One `app.request` line per API call: method, path, status, duration. `rid` is a request id, also returned in the
+  `X-Request-ID` response header (send your own `X-Request-ID` to trace a call end to end). Every line written while
+  handling that request carries the same `rid`.
+- Severity follows the outcome: 2xx/3xx `INFO`, 4xx `WARNING`, 5xx and unhandled exceptions `ERROR` (with traceback;
+  the client gets `{"detail": "Internal server error", "request_id": ...}`).
+- Loggers: `app.request`, `app.error`, `app.recommend` (search, pairs, basket check), `app.dispense` (single/batch
+  dispense, live CW stock check), `app.cw` (CW login, sync start/finish/failure and stats, cron).
+- Configure with environment variables: `LOG_LEVEL` (`INFO` default, `DEBUG` for per-call CW detail) and
+  `LOG_JSON=1` for one JSON object per line (easier to search in a log platform).
+- Privacy: only ids and counts are logged (member id, product id, quantities) — never names, allergies, credentials
+  or connection strings.
 
 ## Known limitations
 

@@ -4,6 +4,7 @@
   จะ login ใหม่แล้วยิงซ้ำ 1 ครั้ง (ดัก Message ตามที่ CW กำหนด ไม่ใช้ HTTP status)
 - ค่า URL/รหัสผ่านอ่านจากตัวแปรสภาพแวดล้อม (backend/.env) ไม่เขียนลงโค้ด
 """
+import logging
 import os
 import threading
 from pathlib import Path
@@ -13,6 +14,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from dotenv import load_dotenv
 
+log = logging.getLogger("app.cw")
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 TOKEN_EXPIRED = "token account expired"
 BASE = "/propharm/pmc-data"
@@ -85,10 +87,12 @@ class CwClient:
             }
             data = self._post_raw(f"{BASE}/auth/login", body, auth=False)
             if str(data.get("Result")) != "True":
+                log.error("CW login failed: %s", data.get("Message"))
                 raise CwError(f"login ไม่สำเร็จ: {data.get('Message')}")
             self._token = (data.get("ApiAuth") or {}).get("Token") or ""
             self._login_gen += 1
             self.login_count += 1
+            log.info("CW login ok (#%d) base=%s", self.login_count, self.base_url)
 
     def _post_raw(self, path: str, body: dict, auth: bool = True) -> dict:
         r = self._http.post(path, json=body, headers=self._auth_headers() if auth else None)
@@ -112,9 +116,11 @@ class CwClient:
             gen = self._login_gen
             data = self._post_raw(f"{BASE}/{path}", body)
             if str(data.get("Result")) == "True":
+                log.debug("CW call ok %s", path)
                 return data
             msg = str(data.get("Message") or "")
             if attempt == 1 and TOKEN_EXPIRED in msg.lower():
+                log.info("CW token expired, logging in again")
                 self.login(seen_gen=gen)
                 continue
             raise CwError(msg or "CW ตอบ Result=False")

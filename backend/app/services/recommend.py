@@ -1,9 +1,13 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from .. import pairs
 from .. import recommendation as logic
 from .. import repository as repo
 from ..exceptions import MemberNotFound, NotFound
+
+log = logging.getLogger("app.recommend")
 
 
 def _basket(session: Session, basket_ids: list[str] | None, source: str = "main"):
@@ -70,6 +74,8 @@ def recommend_by_search(
     res["searched_ingredients"] = sorted(searched)
     res["hidden_ingredients"] = sorted(n for i, n in hidden.items() if i in ings)
     res["source"] = source
+    log.info("search q=%r mode=%s member=%s -> %d items (%d searched, %d hidden in basket)",
+             q.strip()[:60], mode, member_id or "-", len(res["items"]), len(searched), len(res["hidden_ingredients"]))
     return res
 
 
@@ -113,6 +119,9 @@ def check_basket(session: Session, member_id: str | None, items: list[dict], sou
     if missing:
         res["ok"] = False
         res["missing"] = missing
+        log.warning("basket has unknown products: %s", ",".join(missing))
+    log.info("basket check member=%s items=%d ok=%s warnings=%d",
+             member_id or "-", len(items), res["ok"], len(res.get("warnings", [])))
     return res
 
 
@@ -163,4 +172,5 @@ def pair_suggestions(session: Session, member_id: str | None, mode: str, basket_
             )
         if partners:
             out.append({"symptom": symptom, "in_cart": in_cart, "partners": partners})
+    log.info("pairs basket=%d -> %d set(s), %d partner(s)", len(basket_ids), len(out), sum(len(g["partners"]) for g in out))
     return out
