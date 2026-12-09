@@ -305,7 +305,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .pos-cust-row{display:flex;align-items:center;gap:14px}
 .pos-cust-field{position:relative;flex:1;min-width:0;display:flex}
 .pos-cust-field .combo input{height:48px;border-radius:14px;font-size:18px;font-weight:700;padding-right:96px}
-.pos-cust-field .combo input::placeholder{color:var(--ink);opacity:1}
+.pos-cust-field .combo input::placeholder{color:#9aa5a0;font-weight:400;opacity:1}
 .pos-cust-field .combo-clear{right:62px}
 .pos-cust-field .pos-key{position:absolute;right:38px;top:15px}
 .pos-newcust{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font-size:15px;padding:6px 8px;white-space:nowrap}

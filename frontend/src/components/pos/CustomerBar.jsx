@@ -45,7 +45,7 @@ export default function CustomerBar({ members, memberId, onChange, member, onNew
               onChange(o.key)
             }}
             onClear={reset}
-            placeholder="ลูกค้าทั่วไป"
+            placeholder="ค้นหาลูกค้า"
             emptyText="ไม่พบลูกค้าที่ตรงกับคำค้น"
             limit={10}
           />

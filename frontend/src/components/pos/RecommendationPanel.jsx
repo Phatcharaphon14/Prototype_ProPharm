@@ -69,12 +69,6 @@ export default function RecommendationPanel({
           <div className="results busy">{[0, 1, 2].map((i) => <div key={i} className="skel" />)}</div>
         ) : (
           <div className={`results ${loading ? 'busy' : ''}`}>
-            {!member && (
-              <div className="banner warn">
-                <b>ยังไม่ได้เลือกลูกค้า</b>
-                ไม่ได้ตรวจประวัติแพ้ยา โรคประจำตัว และปฏิกิริยาระหว่างยา เภสัชกรต้องตรวจสอบเอง
-              </div>
-            )}
             {watchCount > 0 && (
               <div className="banner warn">
                 <b>{watchCount} รายการติด tag เฝ้าระวัง</b>
