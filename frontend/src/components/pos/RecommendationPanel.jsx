@@ -3,11 +3,13 @@ import { Settings, X } from 'lucide-react'
 import { QUICK_MODES } from '@/lib/modes.js'
 import RecommendationCard from './RecommendationCard.jsx'
 import PairSuggestions from './PairSuggestions.jsx'
+import RankingSettings from './RankingSettings.jsx'
 
 
 // แผงคำแนะนำยาด้านขวา — แสดงเมื่อมีคำค้น; คลิกที่ยาเพื่อเพิ่มลงบิล
 export default function RecommendationPanel({
-  error, loading, result, member, hasInput, quick, onQuick, rankType, onRankType, pairs, inBasket, onAdd, onClose,
+  error, loading, result, member, hasInput, quick, onQuick, rankType, onRankType, expiryPct, onExpiryPct,
+  pairs, inBasket, onAdd, onClose,
 }) {
   const [settings, setSettings] = useState(false)
   const watchCount = result?.watch_count ?? 0
@@ -42,13 +44,13 @@ export default function RecommendationPanel({
               <Settings size={14} aria-hidden="true" /> ตั้งค่าการจัดอันดับ
             </button>
             {settings && (
-              <div className="st-tabs" role="tablist" aria-label="รูปแบบการจัดอันดับ">
-                {[['blend', 'Option 1'], ['direct', 'Option 2']].map(([k, t]) => (
-                  <button key={k} type="button" role="tab" aria-selected={rankType === k} className={rankType === k ? 'on' : ''} onClick={() => onRankType(k)}>
-                    {t}
-                  </button>
-                ))}
-              </div>
+              <RankingSettings
+                rankType={rankType}
+                onRankType={onRankType}
+                quick={quick}
+                expiryPct={expiryPct}
+                onExpiryPct={onExpiryPct}
+              />
             )}
           </>
         )}

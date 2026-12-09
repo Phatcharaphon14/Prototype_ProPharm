@@ -6,7 +6,7 @@ import {
 import CustomerBar from '@/components/pos/CustomerBar.jsx'
 import DrugSearchBar from '@/components/pos/DrugSearchBar.jsx'
 import RecommendationPanel from '@/components/pos/RecommendationPanel.jsx'
-import { MODE_TABLE } from '@/lib/modes.js'
+import { DEFAULT_EXPIRY, MODE_TABLE } from '@/lib/modes.js'
 import BillTable from '@/components/pos/BillTable.jsx'
 import ApiInspector from '@/components/common/ApiInspector.jsx'
 
@@ -15,6 +15,15 @@ function loadDispenser() {
     return localStorage.getItem('pp_dispenser') || ''
   } catch {
     return ''
+  }
+}
+
+function loadWeights() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pp_weights') || '{}')
+    return Object.fromEntries(Object.keys(DEFAULT_EXPIRY).map((k) => [k, Number.isFinite(saved[k]) ? saved[k] : DEFAULT_EXPIRY[k]]))
+  } catch {
+    return { ...DEFAULT_EXPIRY }
   }
 }
 
@@ -52,6 +61,28 @@ export default function SearchPage() {
   const [quick, setQuick] = useState('low') // low | max | expiry (balance ยังไม่มี logic)
   const [rankType, setRankType] = useState('blend') // Option 1 = blend, Option 2 = direct
   const mode = MODE_TABLE[rankType][quick]
+  // Option 1: % วันหมดอายุของแต่ละกลยุทธ์ (ที่เหลือไปที่กำไร/ราคา) ปรับได้และจำค่าไว้ในเครื่อง
+  const [expiryPct, setExpiryPct] = useState(loadWeights)
+  const wNow = rankType === 'blend' ? expiryPct[quick] : null
+  const settleKey = `${rankType}:${quick}`
+  const [settled, setSettled] = useState({ key: '', w: null })
+  // หน่วงเวลาตอนลากแถบเพื่อไม่ยิง API รัว; เปลี่ยนกลยุทธ์/Option ใช้ค่าทันที
+  useEffect(() => {
+    const t = setTimeout(() => setSettled({ key: settleKey, w: wNow }), 300)
+    return () => clearTimeout(t)
+  }, [settleKey, wNow])
+  const wExpiry = settled.key === settleKey ? settled.w : wNow
+  const wParam = wExpiry == null ? undefined : String(wExpiry) // "0" ต้องส่งด้วย (ค่าว่างจะถูกข้ามใน api.js)
+  const changeExpiryPct = (key, v) =>
+    setExpiryPct((cur) => {
+      const next = { ...cur, [key]: v }
+      try {
+        localStorage.setItem('pp_weights', JSON.stringify(next))
+      } catch {
+        /* ไม่เป็นไร */
+      }
+      return next
+    })
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null) // ข้อผิดพลาดการโหลดข้อมูล/ผลแนะนำ (แสดงแทนที่ผลลัพธ์)
@@ -137,26 +168,26 @@ export default function SearchPage() {
     }
     let cancelled = false
     setLoading(true)
-    fetchRecommendSearch({ q: q.trim(), member_id: memberId, mode, basket: basketKey })
+    fetchRecommendSearch({ q: q.trim(), member_id: memberId, mode, basket: basketKey, w_expiry: wParam })
       .then((r) => !cancelled && (setResult(r), setError(null)))
       .catch((e) => !cancelled && setError(e))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [q, memberId, mode, basketKey, hasInput])
+  }, [q, memberId, mode, basketKey, hasInput, wParam])
 
   // ยาคู่ตามอาการของยาที่เภสัชกรเลือกไว้ในรายการจ่าย
   useEffect(() => {
     if (!basketKey) return setPairs([])
     let cancelled = false
-    fetchPairs({ basket: basketKey, member_id: memberId, mode })
+    fetchPairs({ basket: basketKey, member_id: memberId, mode, w_expiry: wParam })
       .then((p) => !cancelled && setPairs(p))
       .catch(() => !cancelled && setPairs([]))
     return () => {
       cancelled = true
     }
-  }, [basketKey, memberId, mode])
+  }, [basketKey, memberId, mode, wParam])
 
   // ตรวจความปลอดภัยทั้งรายการจ่าย (ยาต่อยา + ผู้ป่วย) ทุกครั้งที่รายการ/จำนวน/ผู้ป่วยเปลี่ยน
   const checkKey = basket.map((b) => `${b.product.id}x${b.quantity}`).join(',')
@@ -291,6 +322,8 @@ export default function SearchPage() {
             onQuick={setQuick}
             rankType={rankType}
             onRankType={setRankType}
+            expiryPct={expiryPct}
+            onExpiryPct={changeExpiryPct}
             pairs={pairs}
             inBasket={basket.map((b) => b.product.id)}
             onAdd={addMain}

@@ -142,6 +142,11 @@ The pharmacist picks **Option 1** (blended score) or **Option 2** (direct sort),
 | **Near expiry** | 20 % profit + 80 % expiry | Soonest expiry |
 | **Balance** | not implemented yet | not implemented yet |
 
+The Option 1 split is **adjustable per strategy** in the UI (*ตั้งค่าการจัดอันดับ* → Option 1 → slider or presets such as
+60/40; the choice is remembered in the browser). Each strategy mixes a main factor (profit or price) with expiry and the two
+always add up to 100 %. Via the API pass `w_expiry` (0–100, % for expiry) to `/api/recommend/search`, `/api/pairs` or
+`/api/recommend`; the response's `mode` object reports the weights actually used. Option 2 ignores it.
+
 Profit is always expressed in baht, never as a percentage. Price comparison is normalised per unit and
 only made between products of the same ingredient and dosage form.
 
@@ -164,7 +169,7 @@ cross-group → direct allergy / major interaction / age block) and only then by
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/suggest` | Autocomplete entries (ingredients, aliases, brands, classes) |
-| `GET` | `/api/recommend/search` | Ranked recommendations for a query (`q`, `mode`, `member_id`, `basket`) |
+| `GET` | `/api/recommend/search` | Ranked recommendations for a query (`q`, `mode`, `member_id`, `basket`, optional `w_expiry`) |
 | `GET` | `/api/pairs` | Co-sold drug suggestions for the current bill |
 | `GET` | `/api/members`, `/api/members/{id}` | Customer lookup |
 | `POST` | `/api/basket/check` | Validate a bill (stock, safety, duplicate-class warnings) |

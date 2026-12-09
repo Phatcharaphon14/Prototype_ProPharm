@@ -20,6 +20,19 @@ MODES = {
     "direct_clearance": {"name": "เหลืออายุน้อยสุดก่อน (เรียงตรง)", "w_margin": 0.0, "w_expiry": 0.0, "w_price": 0.0, "sort": "expiry"},
 }
 
+def resolve_mode(mode: str, expiry_pct: int | None = None) -> dict:
+    """น้ำหนักของโหมด; ถ้าระบุ expiry_pct (0-100) จะปรับสัดส่วน 'วันหมดอายุ' ของโหมดผสมคะแนน (Option 1)
+    ส่วนที่เหลือ (100 - expiry_pct) ไปที่ปัจจัยหลักของโหมดนั้น (กำไรหรือราคา) โหมดเรียงตรงไม่ใช้น้ำหนักจึงไม่เปลี่ยน"""
+    m = dict(MODES[mode])
+    if expiry_pct is None or m.get("sort"):
+        return m
+    e = max(0, min(100, int(expiry_pct))) / 100
+    m["w_expiry"] = round(e, 4)
+    m["w_price" if m["w_price"] > 0 else "w_margin"] = round(1 - e, 4)
+    m["custom"] = True
+    return m
+
+
 # กุญแจเรียงของโหมดเรียงตรง: ระดับเฝ้าระวังมาก่อนเสมอ (ยาแพ้ยา/ปฏิกิริยารุนแรงอยู่ท้ายรายการเหมือนทุกโหมด)
 def _days_left(s):
     return s["product"]["exp_days"]
@@ -272,8 +285,8 @@ def _mark_best(scored):
         scored[0]["labels"].insert(0, {"kind": "best", "text": "ยาที่แนะนำ"})
 
 
-def recommend_multi(entries, member, mode="profit", rules=None, limit=30):
-    m = MODES[mode]
+def recommend_multi(entries, member, mode="profit", rules=None, limit=30, expiry_pct=None):
+    m = resolve_mode(mode, expiry_pct)
     pool, unsellable = [], 0
     for ing, products in entries:
         sellable = [p for p in products if p["stock"] > 0 and p["exp_days"] > 0]
@@ -293,8 +306,9 @@ def recommend_multi(entries, member, mode="profit", rules=None, limit=30):
     }
 
 
-def recommend(ing, products, member, mode="profit", window="all", exclude_product_id=None, form="all", rules=None):
-    m = MODES[mode]
+def recommend(ing, products, member, mode="profit", window="all", exclude_product_id=None, form="all", rules=None,
+              expiry_pct=None):
+    m = resolve_mode(mode, expiry_pct)
     pool = [p for p in products if p["id"] != exclude_product_id]
     warns = warnings(ing, member, rules)
     flags = watch_flags(ing, member, rules)

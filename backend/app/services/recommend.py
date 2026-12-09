@@ -19,7 +19,7 @@ def _basket(session: Session, basket_ids: list[str] | None, source: str = "main"
 
 def recommend(
     session: Session, ingredient_id: str, member_id: str | None, mode: str, window: str, form: str,
-    exclude_product_id: str | None, basket_ids: list[str] | None = None,
+    exclude_product_id: str | None, basket_ids: list[str] | None = None, expiry_pct: int | None = None,
 ) -> dict:
     ing = repo.get_ingredient(session, ingredient_id)
     if not ing:
@@ -34,7 +34,7 @@ def recommend(
     in_basket = {p["id"] for p in basket_products}
     # ยาที่เลือกไว้ในตะกร้าแล้วไม่ถูกเสนอซ้ำ
     products = [p for p in repo.products_of_ingredient(session, ingredient_id) if p["id"] not in in_basket]
-    result = logic.recommend(ing, products, member, mode, window, exclude_product_id, form, rules)
+    result = logic.recommend(ing, products, member, mode, window, exclude_product_id, form, rules, expiry_pct)
     classes = repo.list_classes(session)
     result["class"] = repo.class_path(classes, ing.get("class_id"))
     # ปิดฟังก์ชันยาพ่วงชั่วคราว: API คง field ไว้เป็น [] เพื่อไม่ให้ client รุ่นเดิมพัง
@@ -44,7 +44,7 @@ def recommend(
 
 def recommend_by_search(
     session: Session, q: str, member_id: str | None, mode: str, basket_ids: list[str] | None = None,
-    source: str = "main",
+    source: str = "main", expiry_pct: int | None = None,
 ) -> dict:
     """ค้นหาจากชื่อยา (ชื่อสามัญ/ชื่อการค้า/ชื่อพ้อง/กลุ่ม/ประเภท) เท่านั้น ไม่มีการค้นหาด้วยอาการ"""
     member = None
@@ -66,7 +66,7 @@ def recommend_by_search(
     _, basket_ings = _basket(session, basket_ids, source)
     hidden = {i["id"]: i["name_en"] for i in basket_ings}
     entries = [(ings[i], by_ing[i]) for i in sorted(ings, key=lambda x: ings[x]["name_en"]) if i not in hidden]
-    res = logic.recommend_multi(entries, member, mode, repo.get_rules(session))
+    res = logic.recommend_multi(entries, member, mode, repo.get_rules(session), expiry_pct=expiry_pct)
     for it in res["items"]:
         it["substitute"] = it["ingredient"]["id"] not in searched
         if it["substitute"]:
@@ -74,8 +74,8 @@ def recommend_by_search(
     res["searched_ingredients"] = sorted(searched)
     res["hidden_ingredients"] = sorted(n for i, n in hidden.items() if i in ings)
     res["source"] = source
-    log.info("search q=%r mode=%s member=%s -> %d items (%d searched, %d hidden in basket)",
-             q.strip()[:60], mode, member_id or "-", len(res["items"]), len(searched), len(res["hidden_ingredients"]))
+    log.info("search q=%r mode=%s w_expiry=%s member=%s -> %d items (%d searched, %d hidden in basket)",
+             q.strip()[:60], mode, expiry_pct, member_id or "-", len(res["items"]), len(searched), len(res["hidden_ingredients"]))
     return res
 
 
@@ -137,7 +137,8 @@ def _flag_basket_interactions(item: dict, basket_ings: list[dict], rules: dict) 
                 item["warnings"].append({"level": "interaction", "text": f"ปฏิกิริยา (ปานกลาง) กับ {other['name_en']} ที่อยู่ในบิล: {x['note']}"})
 
 
-def pair_suggestions(session: Session, member_id: str | None, mode: str, basket_ids: list[str], source: str = "cw") -> list[dict]:
+def pair_suggestions(session: Session, member_id: str | None, mode: str, basket_ids: list[str], source: str = "cw",
+                     expiry_pct: int | None = None) -> list[dict]:
     """ยาคู่ของยาที่อยู่ในตะกร้า: ผ่านการประเมินความปลอดภัยเดียวกับการแนะนำปกติ แล้วเลือกตัวอันดับ 1 ของแต่ละตัวยา"""
     member = None
     if member_id:
@@ -163,7 +164,7 @@ def pair_suggestions(session: Session, member_id: str | None, mode: str, basket_
                 partners.append({"name": name, "found": False, "reason": "ไม่มีสินค้า"})
                 continue
             by_ing = repo.products_by_ingredients(session, [hit], source)
-            res = logic.recommend_multi([(all_ings[hit], by_ing[hit])], member, mode, rules)
+            res = logic.recommend_multi([(all_ings[hit], by_ing[hit])], member, mode, rules, expiry_pct=expiry_pct)
             top = res["items"][0] if res["items"] else None
             if top:
                 _flag_basket_interactions(top, basket_ings, rules)
