@@ -20,6 +20,7 @@ export default function App() {
             <button className={`tab ${tab === 'search' ? 'on' : ''}`} onClick={() => setTab('search')}>ค้นหายา</button>
             <button className={`tab ${tab === 'log' ? 'on' : ''}`} onClick={() => setTab('log')}>ประวัติการเลือกจ่าย</button>
           </nav>
+          <span className="branch-note">ข้อมูลมาจากสาขา 1</span>
         </div>
       </header>
       {/* ซ่อนแต่ไม่ถอดหน้าค้นหา เพื่อให้สถานะที่กำลังทำอยู่ไม่หายเมื่อสลับแท็บ */}

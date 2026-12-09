@@ -20,7 +20,7 @@ export default function RecommendationCard({ item, first, added, onAdd }) {
     >
       <div className="pos-rc-top">
         <b className="pos-rc-name">{p.brand}</b>
-        <b className="pos-rc-price">{added ? 'อยู่ในบิล' : fmt(p.price)}</b>
+        <b className="pos-rc-price">{added ? 'อยู่ในบิล' : <>{fmt(p.price)} <small>บาท</small></>}</b>
       </div>
       <div className="pos-rc-mid">
         <span>{ing.name_en}{p.strength && p.strength !== '-' ? ` ${p.strength}` : ''}</span>

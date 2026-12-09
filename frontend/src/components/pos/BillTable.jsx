@@ -7,7 +7,6 @@ export default function BillTable({
   basket, check, onQty, onRemove, onClear, dispenser, onDispenser, note, onNote, onConfirm, saving,
 }) {
   const info = (id) => check?.items?.find((i) => i.product_id === id)
-  const ready = check?.ok && !saving
 
   return (
     <section className="pos-bill" aria-label="รายการในบิล">
@@ -86,7 +85,7 @@ export default function BillTable({
             <input className="field" placeholder="ชื่อผู้จ่ายยา (ไม่บังคับ)" value={dispenser} onChange={(e) => onDispenser(e.target.value)} maxLength={80} />
             <input className="field" placeholder="หมายเหตุ (ไม่บังคับ)" value={note} onChange={(e) => onNote(e.target.value)} maxLength={500} />
             <button type="button" className="btn ghost" disabled={saving} onClick={onClear}>ล้างบิล</button>
-            <button type="button" className="btn" disabled={!ready} onClick={onConfirm}>
+            <button type="button" className="btn btn-off" disabled title="ฟังก์ชันนี้ยังไม่เปิดใช้งาน" onClick={onConfirm}>
               {saving ? 'กำลังบันทึก…' : `ยืนยันจ่ายทั้งหมด (${basket.length})`}
             </button>
           </div>

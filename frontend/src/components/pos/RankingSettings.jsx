@@ -22,8 +22,7 @@ export default function RankingSettings({ rankType, onRankType, quick, expiryPct
       {rankType === 'blend' ? (
         <>
           <p className="rs-lead">
-            <b>Option 1 · ให้คะแนนแบบผสม</b> ระบบให้คะแนนยาแต่ละตัวจาก 2 เรื่องรวมกัน แล้วเอาตัวที่คะแนนรวมสูงสุดไว้บนสุด
-            ปรับได้ว่าจะให้เรื่องไหนสำคัญกว่ากัน (รวมกัน 100%)
+            <b>Option 1 · ให้คะแนนแบบผสม</b> ระบบให้คะแนนยาแต่ละตัวจาก 2 เรื่องรวมกัน แล้วเอาตัวที่คะแนนรวมสูงสุดไว้บนสุด (รวมกัน 100%)
           </p>
 
           {cfg ? (
@@ -81,10 +80,14 @@ export default function RankingSettings({ rankType, onRankType, quick, expiryPct
           )}
         </>
       ) : (
-        <p className="rs-lead">
-          <b>Option 2 · เรียงตรง</b> ไม่ผสมคะแนน เรียงตามค่าเดียวโดยตรง: Low Cost = ราคาต่ำสุดก่อน,
-          Max Profit = กำไร (บาท) สูงสุดก่อน, ใกล้หมดอายุ = เหลืออายุน้อยสุดก่อน
-        </p>
+        <div className="rs-lead">
+          <b>Option 2 · เรียงตรง</b>
+          <ul className="rs-list">
+            <li>Low Cost = ราคาต่ำสุดก่อน</li>
+            <li>Max Profit = กำไร (บาท) สูงสุดก่อน</li>
+            <li>ใกล้หมดอายุ = เหลืออายุน้อยสุดก่อน</li>
+          </ul>
+        </div>
       )}
     </div>
   )

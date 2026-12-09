@@ -25,6 +25,9 @@ export default function RecommendationPanel({
       </header>
 
       <div className="pos-panel-body">
+        {/* ยาที่ขายคู่กับยาในตะกร้า อยู่บนสุด ตามด้วยผลแนะนำตามปกติ */}
+        <PairSuggestions groups={pairs} inBasket={inBasket} onAdd={(it) => onAdd(it, 1)} />
+        {hasInput && pairs?.length > 0 && <h2 className="dx-title pairs-next">คำแนะนำยาจากคำค้น</h2>}
         {hasInput && (
           <>
             <div className="pos-modes" role="group" aria-label="เรียงลำดับ">
@@ -32,9 +35,11 @@ export default function RecommendationPanel({
                 <button
                   key={m.key}
                   type="button"
-                  className={quick === m.key ? 'on' : ''}
+                  className={m.key === 'balance' ? 'btn-off' : quick === m.key ? 'on' : ''}
                   aria-pressed={quick === m.key}
-                  onClick={() => m.key !== 'balance' && onQuick(m.key)}
+                  disabled={m.key === 'balance'}
+                  title={m.key === 'balance' ? 'ฟังก์ชันนี้ยังไม่เปิดใช้งาน' : undefined}
+                  onClick={() => onQuick(m.key)}
                 >
                   {m.label} <kbd className="pos-key">Alt+{i + 1}</kbd>
                 </button>
@@ -95,7 +100,6 @@ export default function RecommendationPanel({
           </div>
         )}
 
-        <PairSuggestions groups={pairs} inBasket={inBasket} onAdd={(it) => onAdd(it, 1)} />
       </div>
     </aside>
   )

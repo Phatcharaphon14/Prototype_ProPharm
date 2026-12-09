@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 
 const pretty = (value) => JSON.stringify(value, null, 2)
 
@@ -12,9 +13,9 @@ export default function ApiInspector() {
   }, [])
 
   return (
-    <details className="card api-inspector" open>
+    <details className="card api-inspector">
       <summary>
-        <span>Request / Response</span>
+        <span className="api-title"><ChevronRight size={18} className="api-chev" aria-hidden="true" /> Request / Response</span>
         {trace?.response && (
           <span className={`api-status ${trace.response.ok ? 'ok' : 'error'}`}>
             {trace.response.status || 'Network error'} · {trace.response.durationMs} ms

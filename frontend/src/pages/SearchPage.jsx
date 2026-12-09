@@ -108,7 +108,7 @@ export default function SearchPage() {
       else if (e.key === 'F2') { e.preventDefault(); focus('member') }
       else if (e.key === 'F3') { e.preventDefault(); setMemberId(''); focus('member') }
       else if (e.key === 'Escape') { setQuery(''); setQ('') }
-      else if (e.altKey && /^[1-3]$/.test(e.key)) { e.preventDefault(); setQuick(['low', 'max', 'expiry'][Number(e.key) - 1]) }
+      else if (e.altKey && /^Digit[1-3]$/.test(e.code)) { e.preventDefault(); setQuick(['low', 'max', 'expiry'][Number(e.code.slice(5)) - 1]) } // ใช้ตำแหน่งปุ่ม (code) เพื่อให้ใช้ได้ทั้งคีย์บอร์ดไทยและอังกฤษ
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
