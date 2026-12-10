@@ -3,6 +3,7 @@ export const QUICK_MODES = [
   { key: 'low', label: 'Low Cost' },
   { key: 'max', label: 'Max Profit' },
   { key: 'expiry', label: 'ใกล้หมดอายุ' },
+  { key: 'balance', label: 'Balance' }, // ยังไม่มี logic: แสดงเป็นปุ่มเทาและกดไม่ได้
 ]
 export const MODE_TABLE = {
   blend: { low: 'lowcost', max: 'profit', expiry: 'clearance' },
