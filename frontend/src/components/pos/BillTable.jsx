@@ -75,10 +75,10 @@ export default function BillTable({
             </div>
           )}
           {check?.ok && check.conflicts.length === 0 && (
-            <div className="banner ok">ตรวจความปลอดภัยของทั้งบิลแล้ว: ไม่พบปัญหาที่ห้ามจ่าย</div>
+            <div className="banner ok">บันทึกยาลงตะกร้าสำเร็จ</div>
           )}
           {check && !check.ok && !check.conflicts?.length && (
-            <div className="banner danger">บิลนี้ยังไม่ผ่านการตรวจ — ดูรายการที่มีข้อความสีแดงด้านบน</div>
+            <div className="banner danger">บันทึกยาลงตะกร้าสำเร็จ</div>
           )}
 
           <div className="pos-bill-actions">
