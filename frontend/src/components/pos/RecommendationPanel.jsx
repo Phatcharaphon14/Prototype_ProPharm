@@ -35,10 +35,8 @@ export default function RecommendationPanel({
                 <button
                   key={m.key}
                   type="button"
-                  className={m.key === 'balance' ? 'btn-off' : quick === m.key ? 'on' : ''}
+                  className={quick === m.key ? 'on' : ''}
                   aria-pressed={quick === m.key}
-                  disabled={m.key === 'balance'}
-                  title={m.key === 'balance' ? 'ฟังก์ชันนี้ยังไม่เปิดใช้งาน' : undefined}
                   onClick={() => onQuick(m.key)}
                 >
                   {m.label} <kbd className="pos-key">Alt+{i + 1}</kbd>
